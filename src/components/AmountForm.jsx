@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { toCents } from '../lib/calc.js'
 
 // Egy összeg beírására szolgáló kis űrlap (fizetés, egyenleg-javítás).
-export default function AmountForm({ label, initial = '', allowZeroOrNegative = false, onSubmit, onCancel }) {
+export default function AmountForm({
+  label,
+  initial = '',
+  allowZeroOrNegative = false,
+  validate,
+  onSubmit,
+  onCancel,
+}) {
   const { t } = useTranslation()
   const [value, setValue] = useState(initial)
   const [error, setError] = useState('')
@@ -14,6 +21,11 @@ export default function AmountForm({ label, initial = '', allowZeroOrNegative = 
     const cents = toCents(value)
     if (Number.isNaN(cents) || (!allowZeroOrNegative && cents <= 0)) {
       setError(t('money.invalidAmount'))
+      return
+    }
+    const problem = validate ? validate(cents) : ''
+    if (problem) {
+      setError(problem)
       return
     }
     setError('')

@@ -86,6 +86,18 @@ export default function Home({ household, members, me, data, reload }) {
           <span>{t('home.expensesTotal')}</span>
           <span>-{money(summary.expensesTotal)}</span>
         </div>
+        {summary.netDepositsTotal !== 0 && (
+          <div className="line small muted">
+            <span>{t('home.piggyTotal')}</span>
+            <span>{money(-summary.netDepositsTotal)}</span>
+          </div>
+        )}
+        {summary.ownFromCurrentTotal !== 0 && (
+          <div className="line small muted">
+            <span>{t('home.ownTotal')}</span>
+            <span>{money(-summary.ownFromCurrentTotal)}</span>
+          </div>
+        )}
         {summary.correctionsTotal !== 0 && (
           <div className="line small muted">
             <span>{t('home.correctionsTotal')}</span>

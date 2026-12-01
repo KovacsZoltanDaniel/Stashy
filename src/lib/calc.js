@@ -46,22 +46,47 @@ export function inMonth(dateText, month) {
 
 const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0)
 
-// "Most nálam": a beírt fizetések + az egyenleg-javítások - az általa fizetett közös kiadások.
+// A perselybe tett pénz: betétek mínusz kivételek.
+export function netDeposits(moves = []) {
+  return moves.reduce(
+    (total, move) => total + (move.kind === 'deposit' ? move.amount_cents : -move.amount_cents),
+    0,
+  )
+}
+
+// "Most nálam": a beírt fizetések + az egyenleg-javítások - az általa fizetett közös kiadások
+// - a perselybe tett pénz + a perselyből kivett pénz - a saját költések nálad lévő pénzből fizetett része.
 // A hónapok között az összeg automatikusan átvihető, mert az egész időszakot összeadjuk.
-export function memberBalance(memberId, { incomes = [], expenses = [], corrections = [] } = {}) {
-  const income = sum(
-    incomes.filter((r) => r.member_id === memberId),
-    'amount_cents',
+export function memberBalance(
+  memberId,
+  { incomes = [], expenses = [], corrections = [], piggyMoves = [], ownSpendings = [] } = {},
+) {
+  const mine = (rows, key) => rows.filter((r) => r[key] === memberId)
+  return (
+    sum(mine(incomes, 'member_id'), 'amount_cents') +
+    sum(mine(corrections, 'member_id'), 'delta_cents') -
+    sum(mine(expenses, 'paid_by'), 'amount_cents') -
+    netDeposits(mine(piggyMoves, 'member_id')) -
+    sum(mine(ownSpendings, 'member_id'), 'from_current_cents')
   )
-  const correction = sum(
-    corrections.filter((r) => r.member_id === memberId),
-    'delta_cents',
+}
+
+// A tag perselye: betétek - kivételek - a saját költések perselyből fizetett része.
+export function piggyBalance(memberId, { piggyMoves = [], ownSpendings = [] } = {}) {
+  return (
+    netDeposits(piggyMoves.filter((r) => r.member_id === memberId)) -
+    sum(
+      ownSpendings.filter((r) => r.member_id === memberId),
+      'from_piggy_cents',
+    )
   )
-  const spent = sum(
-    expenses.filter((r) => r.paid_by === memberId),
-    'amount_cents',
-  )
-  return income + correction - spent
+}
+
+// Saját költés bontása: először a nálad lévő pénzből, ha az nem elég, a perselyből.
+export function planOwnSpending(amountCents, cashCents, piggyCents) {
+  const fromCurrent = Math.min(amountCents, Math.max(cashCents, 0))
+  const fromPiggy = amountCents - fromCurrent
+  return { fromCurrent, fromPiggy, ok: fromPiggy <= Math.max(piggyCents, 0) }
 }
 
 // A háztartás összesítése az aktív tagokra. A szabad közös pénz a tagonkénti "most nálam" összegek összege.
@@ -70,18 +95,25 @@ export function summarize(members, data = {}) {
   const incomes = (data.incomes || []).filter((r) => ids.has(r.member_id))
   const expenses = (data.expenses || []).filter((r) => ids.has(r.paid_by))
   const corrections = (data.corrections || []).filter((r) => ids.has(r.member_id))
+  const piggyMoves = (data.piggyMoves || []).filter((r) => ids.has(r.member_id))
+  const ownSpendings = (data.ownSpendings || []).filter((r) => ids.has(r.member_id))
+  const scoped = { incomes, expenses, corrections, piggyMoves, ownSpendings }
 
-  const perMember = Object.fromEntries(
-    members.map((m) => [m.id, memberBalance(m.id, { incomes, expenses, corrections })]),
-  )
+  const perMember = Object.fromEntries(members.map((m) => [m.id, memberBalance(m.id, scoped)]))
+  const perMemberPiggy = Object.fromEntries(members.map((m) => [m.id, piggyBalance(m.id, scoped)]))
   const pot = Object.values(perMember).reduce((total, value) => total + value, 0)
+  const piggyTotal = Object.values(perMemberPiggy).reduce((total, value) => total + value, 0)
 
   return {
     perMember,
+    perMemberPiggy,
     pot,
+    piggyTotal,
     incomesTotal: sum(incomes, 'amount_cents'),
     expensesTotal: sum(expenses, 'amount_cents'),
     correctionsTotal: sum(corrections, 'delta_cents'),
+    netDepositsTotal: netDeposits(piggyMoves),
+    ownFromCurrentTotal: sum(ownSpendings, 'from_current_cents'),
   }
 }
 

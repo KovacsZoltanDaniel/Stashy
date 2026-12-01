@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase.js'
 
-const EMPTY = { categories: [], expenses: [], incomes: [], corrections: [] }
-const TABLES = ['categories', 'expenses', 'incomes', 'corrections']
+const EMPTY = {
+  categories: [],
+  expenses: [],
+  incomes: [],
+  corrections: [],
+  piggyMoves: [],
+  ownSpendings: [],
+}
+const TABLES = ['categories', 'expenses', 'incomes', 'corrections', 'piggy_moves', 'own_spendings']
 
 // Betölti a háztartás pénzügyi adatait, és újratölti, ha valaki a másik telefonon módosít.
 export default function useHouseholdData(householdId) {
@@ -10,22 +17,28 @@ export default function useHouseholdData(householdId) {
   const [loading, setLoading] = useState(true)
 
   const reload = useCallback(async () => {
-    const [categories, expenses, incomes, corrections] = await Promise.all([
-      supabase.from('categories').select('*').eq('household_id', householdId).order('created_at'),
-      supabase
-        .from('expenses')
-        .select('*')
-        .eq('household_id', householdId)
+    const byHousehold = (table) => supabase.from(table).select('*').eq('household_id', householdId)
+    const [categories, expenses, incomes, corrections, piggyMoves, ownSpendings] = await Promise.all([
+      byHousehold('categories').order('created_at'),
+      byHousehold('expenses')
         .order('spent_on', { ascending: false })
         .order('created_at', { ascending: false }),
-      supabase.from('incomes').select('*').eq('household_id', householdId),
-      supabase.from('corrections').select('*').eq('household_id', householdId),
+      byHousehold('incomes'),
+      byHousehold('corrections'),
+      byHousehold('piggy_moves')
+        .order('moved_on', { ascending: false })
+        .order('created_at', { ascending: false }),
+      byHousehold('own_spendings')
+        .order('spent_on', { ascending: false })
+        .order('created_at', { ascending: false }),
     ])
     setData({
       categories: categories.data || [],
       expenses: expenses.data || [],
       incomes: incomes.data || [],
       corrections: corrections.data || [],
+      piggyMoves: piggyMoves.data || [],
+      ownSpendings: ownSpendings.data || [],
     })
     setLoading(false)
   }, [householdId])

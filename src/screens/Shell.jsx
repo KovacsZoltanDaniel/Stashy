@@ -4,6 +4,7 @@ import { supabase } from '../supabase.js'
 import useHouseholdData from '../lib/useHouseholdData.js'
 import Home from './Home.jsx'
 import Expenses from './Expenses.jsx'
+import Piggy from './Piggy.jsx'
 import Settings from './Settings.jsx'
 
 const ICONS = {
@@ -92,11 +93,14 @@ export default function Shell({ membership, onChanged }) {
       {tab === 'expenses' && ready && (
         <Expenses household={household} members={members} me={membership} data={data} reload={reload} />
       )}
+      {tab === 'piggy' && ready && (
+        <Piggy household={household} members={members} me={membership} data={data} reload={reload} />
+      )}
       {tab === 'settings' && (
         <Settings household={household} members={members} me={membership} onChanged={refresh} />
       )}
-      {(tab === 'vacation' || tab === 'piggy') && <Placeholder title={t(`nav.${tab}`)} />}
-      {!ready && (tab === 'home' || tab === 'expenses') && (
+      {tab === 'vacation' && <Placeholder title={t('nav.vacation')} />}
+      {!ready && (tab === 'home' || tab === 'expenses' || tab === 'piggy') && (
         <main className="page">
           <p className="muted">{t('loading')}</p>
         </main>
