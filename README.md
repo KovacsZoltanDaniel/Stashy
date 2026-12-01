@@ -11,7 +11,7 @@ Telepítsd a Node.js LTS verzióját: https://nodejs.org (a telepítő mindent b
 
 ### 2. Supabase projekt
 1. Lépj be a https://supabase.com oldalon, és hozz létre egy új projektet (a neve lehet `stashy`, a régiót válaszd Európában).
-2. A projekt irányítópultján: **SQL Editor** → **New query** → másold be a `supabase/migrations/0001_init.sql` teljes tartalmát → **Run**. Utána ugyanígy a `0002_money.sql`, majd a `0003_piggy.sql` tartalmát is, ebben a sorrendben. Nem szabad hibát jelezni.
+2. A projekt irányítópultján: **SQL Editor** → **New query** → másold be a `supabase/migrations/0001_init.sql` teljes tartalmát → **Run**. Utána ugyanígy a `0002_money.sql`, a `0003_piggy.sql`, majd a `0004_vacation.sql` tartalmát is, ebben a sorrendben. Nem szabad hibát jelezni.
 3. Fejlesztés közben kapcsold ki az e-mail megerősítést: **Authentication** → **Sign In / Providers** → **Email** → kapcsold ki a "Confirm email" opciót. Éles indítás előtt érdemes visszakapcsolni.
 4. A **Project Settings** → **API** (vagy **Data API**) oldalon másold ki a **Project URL**-t és a **publikus (anon / publishable) kulcsot**. A titkos (service_role) kulcsot soha ne használd az appban.
 

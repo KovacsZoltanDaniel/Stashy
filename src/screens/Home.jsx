@@ -92,6 +92,12 @@ export default function Home({ household, members, me, data, reload }) {
             <span>{money(-summary.netDepositsTotal)}</span>
           </div>
         )}
+        {summary.vacationNetTotal !== 0 && (
+          <div className="line small muted">
+            <span>{t('home.vacationTotal')}</span>
+            <span>{money(-summary.vacationNetTotal)}</span>
+          </div>
+        )}
         {summary.ownFromCurrentTotal !== 0 && (
           <div className="line small muted">
             <span>{t('home.ownTotal')}</span>

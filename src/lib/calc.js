@@ -54,12 +54,33 @@ export function netDeposits(moves = []) {
   )
 }
 
+// A nyaralási keret egyenlege: kezdőösszeg + betétek - visszavételek - elköltött pénz.
+export function vacationBalance(fund, moves = []) {
+  const by = (kind) => sum(moves.filter((m) => m.kind === kind), 'amount_cents')
+  return (fund?.starting_cents ?? 0) + by('deposit') - by('return') - by('spent')
+}
+
+// Egy tag nettó betétje a nyaralási keretbe (betét - visszavétel; az elköltés nem a tagé).
+export function vacationNet(moves = []) {
+  return moves.reduce((total, m) => {
+    if (m.kind === 'deposit') return total + m.amount_cents
+    if (m.kind === 'return') return total - m.amount_cents
+    return total
+  }, 0)
+}
+
+// Cél teljesítése százalékban (0-100), cél nélkül null.
+export function goalPercent(fund, balance) {
+  if (!fund?.goal_cents) return null
+  return Math.max(0, Math.min(100, Math.floor((balance / fund.goal_cents) * 100)))
+}
+
 // "Most nálam": a beírt fizetések + az egyenleg-javítások - az általa fizetett közös kiadások
-// - a perselybe tett pénz + a perselyből kivett pénz - a saját költések nálad lévő pénzből fizetett része.
+// - a perselybe és a nyaralási keretbe tett pénz + a visszavett pénz - a saját költések nálad lévő pénzből fizetett része.
 // A hónapok között az összeg automatikusan átvihető, mert az egész időszakot összeadjuk.
 export function memberBalance(
   memberId,
-  { incomes = [], expenses = [], corrections = [], piggyMoves = [], ownSpendings = [] } = {},
+  { incomes = [], expenses = [], corrections = [], piggyMoves = [], ownSpendings = [], vacationMoves = [] } = {},
 ) {
   const mine = (rows, key) => rows.filter((r) => r[key] === memberId)
   return (
@@ -67,6 +88,7 @@ export function memberBalance(
     sum(mine(corrections, 'member_id'), 'delta_cents') -
     sum(mine(expenses, 'paid_by'), 'amount_cents') -
     netDeposits(mine(piggyMoves, 'member_id')) -
+    vacationNet(mine(vacationMoves, 'member_id')) -
     sum(mine(ownSpendings, 'member_id'), 'from_current_cents')
   )
 }
@@ -97,7 +119,8 @@ export function summarize(members, data = {}) {
   const corrections = (data.corrections || []).filter((r) => ids.has(r.member_id))
   const piggyMoves = (data.piggyMoves || []).filter((r) => ids.has(r.member_id))
   const ownSpendings = (data.ownSpendings || []).filter((r) => ids.has(r.member_id))
-  const scoped = { incomes, expenses, corrections, piggyMoves, ownSpendings }
+  const vacationMoves = (data.vacationMoves || []).filter((r) => ids.has(r.member_id))
+  const scoped = { incomes, expenses, corrections, piggyMoves, ownSpendings, vacationMoves }
 
   const perMember = Object.fromEntries(members.map((m) => [m.id, memberBalance(m.id, scoped)]))
   const perMemberPiggy = Object.fromEntries(members.map((m) => [m.id, piggyBalance(m.id, scoped)]))
@@ -114,6 +137,9 @@ export function summarize(members, data = {}) {
     correctionsTotal: sum(corrections, 'delta_cents'),
     netDepositsTotal: netDeposits(piggyMoves),
     ownFromCurrentTotal: sum(ownSpendings, 'from_current_cents'),
+    // A keret egyenlege az összes mozgásból jön (kilépett tag betétje is a keretben marad).
+    vacationTotal: vacationBalance(data.vacationFund, data.vacationMoves || []),
+    vacationNetTotal: vacationNet(vacationMoves),
   }
 }
 

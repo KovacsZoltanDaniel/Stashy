@@ -5,6 +5,7 @@ import useHouseholdData from '../lib/useHouseholdData.js'
 import Home from './Home.jsx'
 import Expenses from './Expenses.jsx'
 import Piggy from './Piggy.jsx'
+import Vacation from './Vacation.jsx'
 import Settings from './Settings.jsx'
 
 const ICONS = {
@@ -44,16 +45,6 @@ function Icon({ name }) {
     >
       {ICONS[name]}
     </svg>
-  )
-}
-
-function Placeholder({ title }) {
-  const { t } = useTranslation()
-  return (
-    <main className="page">
-      <h1>{title}</h1>
-      <p className="muted">{t('home.comingSoon')}</p>
-    </main>
   )
 }
 
@@ -99,8 +90,10 @@ export default function Shell({ membership, onChanged }) {
       {tab === 'settings' && (
         <Settings household={household} members={members} me={membership} onChanged={refresh} />
       )}
-      {tab === 'vacation' && <Placeholder title={t('nav.vacation')} />}
-      {!ready && (tab === 'home' || tab === 'expenses' || tab === 'piggy') && (
+      {tab === 'vacation' && ready && (
+        <Vacation household={household} members={members} me={membership} data={data} reload={reload} />
+      )}
+      {!ready && (tab === 'home' || tab === 'expenses' || tab === 'vacation' || tab === 'piggy') && (
         <main className="page">
           <p className="muted">{t('loading')}</p>
         </main>
