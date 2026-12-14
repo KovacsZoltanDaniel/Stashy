@@ -177,6 +177,4 @@ Stashy is under active development.
 
 ---
 
-## License
 
-All rights reserved. This project is currently private.
